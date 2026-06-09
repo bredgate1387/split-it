@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Split It</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #0a0a0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, 'Inter', system-ui, sans-serif;
+      padding: 24px;
+    }
+    .wrap { width: 100%; max-width: 400px; }
+    .header { text-align: center; margin-bottom: 36px; }
+    .header .emoji { font-size: 36px; margin-bottom: 8px; }
+    .header h1 { color: #fff; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+    .header p { color: #666; margin-top: 6px; font-size: 14px; }
+    .card {
+      background: #16161e;
+      border-radius: 20px;
+      padding: 28px 24px;
+      border: 1px solid #222;
+    }
+    label {
+      display: block;
+      color: #888;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .amount-wrap { position: relative; margin-top: 8px; margin-bottom: 20px; }
+    .dollar-sign {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      font-size: 22px; font-weight: 600; color: #444; pointer-events: none;
+      transition: color 0.15s;
+    }
+    #amount {
+      width: 100%;
+      background: #0d0d14;
+      border: 1px solid #2a2a38;
+      border-radius: 12px;
+      padding: 16px 16px 16px 40px;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      outline: none;
+      letter-spacing: -0.5px;
+      -webkit-appearance: none;
+    }
+    #amount::placeholder { color: #333; }
+    .split-btns { display: flex; gap: 8px; margin-top: 8px; margin-bottom: 20px; }
+    .split-btn {
+      flex: 1;
+      padding: 12px 0;
+      border-radius: 10px;
+      border: 1px solid #2a2a38;
+      background: #0d0d14;
+      color: #555;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .split-btn.active { background: #5c4fff; border-color: transparent; color: #fff; }
+    #note {
+      width: 100%;
+      background: #0d0d14;
+      border: 1px solid #2a2a38;
+      border-radius: 12px;
+      padding: 13px 16px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      margin-top: 8px;
+    }
+    #note::placeholder { color: #333; }
+    .preview {
+      display: none;
+      margin-top: 24px;
+      padding: 16px;
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border-radius: 12px;
+      border: 1px solid #5c4fff44;
+      text-align: center;
+    }
+    .preview.show { display: block; }
+    .preview .label { color: #888; font-size: 12px; margin-bottom: 4px; }
+    .preview .per-person { color: #a78bfa; font-size: 36px; font-weight: 800; letter-spacing: -1px; }
+    .preview .calc { color: #555; font-size: 12px; margin-top: 2px; }
+    #cta {
+      width: 100%;
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      background: #1a1a24;
+      color: #333;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: default;
+      transition: all 0.2s;
+      letter-spacing: 0.2px;
+    }
+    #cta.active {
+      background: linear-gradient(135deg, #5c4fff, #7c3aed);
+      color: #fff;
+      cursor: pointer;
+    }
+    .hint { text-align: center; color: #333; font-size: 12px; margin-top: 16px; }
+
+    /* Overlay */
+    #overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 100;
+    }
+    #overlay.show { display: flex; }
+    .popup {
+      background: #16161e;
+      border-radius: 24px;
+      padding: 32px 28px;
+      max-width: 340px;
+      width: 100%;
+      border: 1px solid #2a2a38;
+      text-align: center;
+      box-shadow: 0 24px 80px rgba(92,79,255,0.2);
+    }
+    .popup .big-emoji { font-size: 48px; margin-bottom: 12px; }
+    .popup h2 { color: #fff; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .popup p { color: #666; font-size: 14px; margin-bottom: 24px; line-height: 1.5; }
+    .popup p span { color: #a78bfa; font-weight: 700; }
+    #venmo-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      border: none;
+      background: #008CFF;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    #dismiss-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: 1px solid #2a2a38;
+      background: transparent;
+      color: #555;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="emoji">✂️</div>
+      <h1>Split It</h1>
+      <p id="subtitle">Enter what you paid, send your share</p>
+    </div>
+    <div class="card">
+      <label>Total Amount</label>
+      <div class="amount-wrap">
+        <span class="dollar-sign" id="dollar">$</span>
+        <input type="number" id="amount" placeholder="0.00" min="0" step="0.01" inputmode="decimal" />
+      </div>
+
+      <label>Split Between</label>
+      <div class="split-btns">
+        <button class="split-btn active" data-n="2">2</button>
+        <button class="split-btn" data-n="3">3</button>
+        <button class="split-btn" data-n="4">4</button>
+        <button class="split-btn" data-n="5">5</button>
+      </div>
+
+      <label>Note (optional)</label>
+      <input type="text" id="note" placeholder="Dinner, Uber, etc." />
+
+      <div class="preview" id="preview">
+        <div class="label">Each person pays</div>
+        <div class="per-person" id="per-person">$0.00</div>
+        <div class="calc" id="calc"></div>
+      </div>
+
+      <button id="cta">Enter an amount</button>
+    </div>
+    <p class="hint">Opens Venmo with the amount pre-filled</p>
+  </div>
+
+  <!-- Popup -->
+  <div id="overlay">
+    <div class="popup" id="popup">
+      <div class="big-emoji">💸</div>
+      <h2>Request your split?</h2>
+      <p id="popup-text"></p>
+      <button id="venmo-btn">Open Venmo</button>
+      <button id="dismiss-btn">Maybe later</button>
+    </div>
+  </div>
+
+  <script>
+    let splits = 2;
+
+    const amountEl = document.getElementById('amount');
+    const noteEl = document.getElementById('note');
+    const preview = document.getElementById('preview');
+    const perPersonEl = document.getElementById('per-person');
+    const calcEl = document.getElementById('calc');
+    const cta = document.getElementById('cta');
+    const overlay = document.getElementById('overlay');
+    const popupText = document.getElementById('popup-text');
+    const venmoBtn = document.getElementById('venmo-btn');
+    const dollar = document.getElementById('dollar');
+
+    function getRaw() {
+      return parseFloat(String(amountEl.value).replace(/[^0-9.]/g, '')) || 0;
+    }
+
+    function getPerPerson() {
+      return (getRaw() / splits).toFixed(2);
+    }
+
+    function update() {
+      const raw = getRaw();
+      dollar.style.color = raw > 0 ? '#fff' : '#444';
+      if (raw > 0) {
+        const pp = getPerPerson();
+        perPersonEl.textContent = '$' + pp;
+        calcEl.textContent = '$' + raw.toFixed(2) + ' ÷ ' + splits;
+        preview.classList.add('show');
+        cta.textContent = 'Split $' + raw.toFixed(2) + ' →';
+        cta.classList.add('active');
+      } else {
+        preview.classList.remove('show');
+        cta.textContent = 'Enter an amount';
+        cta.classList.remove('active');
+      }
+    }
+
+    amountEl.addEventListener('input', update);
+    noteEl.addEventListener('keydown', e => { if (e.key === 'Enter' && getRaw() > 0) showPopup(); });
+    amountEl.addEventListener('keydown', e => { if (e.key === 'Enter' && getRaw() > 0) showPopup(); });
+
+    document.querySelectorAll('.split-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.split-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        splits = parseInt(btn.dataset.n);
+        update();
+      });
+    });
+
+    cta.addEventListener('click', () => { if (getRaw() > 0) showPopup(); });
+
+    function showPopup() {
+      const raw = getRaw();
+      const pp = getPerPerson();
+      const note = noteEl.value || 'This charge';
+      popupText.innerHTML = note + ' was $' + raw.toFixed(2) + '<br>Your share is <span>$' + pp + '</span> each';
+      venmoBtn.textContent = '💙 Open Venmo · $' + pp;
+      overlay.classList.add('show');
+    }
+
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('show'); });
+    document.getElementById('dismiss-btn').addEventListener('click', () => overlay.classList.remove('show'));
+
+    venmoBtn.addEventListener('click', () => {
+      const pp = getPerPerson();
+      const note = encodeURIComponent(noteEl.value || 'Split');
+      window.location.href = `venmo://paycharge?txn=pay&amount=${pp}&note=${note}`;
+      setTimeout(() => {
+        window.open(`https://venmo.com/?txn=pay&amount=${pp}&note=${note}`, '_blank');
+      }, 800);
+    });
+
+    // Read ?amount= and ?merchant= from URL (set by iOS Shortcut)
+    (function() {
+      const params = new URLSearchParams(window.location.search);
+      const urlAmount = params.get('amount');
+      const urlMerchant = params.get('merchant');
+      if (urlAmount) {
+        const cleaned = parseFloat(urlAmount.replace(/[^0-9.]/g, ''));
+        if (!isNaN(cleaned) && cleaned > 0) {
+          amountEl.value = cleaned;
+          if (urlMerchant) noteEl.value = decodeURIComponent(urlMerchant);
+          document.getElementById('subtitle').textContent = 'Charge detected from Wallet 🟡';
+          update();
+          setTimeout(showPopup, 600);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
